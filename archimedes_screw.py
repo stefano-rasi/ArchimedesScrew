@@ -1,88 +1,99 @@
 import cadquery as cq
 
-PITCH = 20
-RADIUS = 25
+class ArchimedesScrew:
+    TUBE_LENGTH = 160
 
-HEIGHT = 160
+    WALL_THICKNESS = 1.5
 
-SHAFT_RADIUS = 3
+    BLADE_DIAMETER = 25
+    BLADE_THICKNESS = 2
+    BLADE_MARGIN = 2
 
-WALL_THICKNESS = 1.5
+    HELIX_PITCH = 20
 
-TUBE_TOLERANCE = 0.2
+    SHAFT_DIAMETER = 6
+    SHAFT_EXTENSION = 2
 
-SCREW_THICKNESS = 2
+    HANDLE_LENGTH = 40
 
-HANDLE_LENGTH = 40
+    STOPPER_THICKNESS = 2
+    STOPPER_HUB_WALL = 2
+    STOPPER_ARM_WIDTH = 2
 
-wire = cq.Wire.makeHelix(
-    pitch=PITCH,
-    height=HEIGHT - 4,
-    radius=RADIUS
-)
+    TUBE_CLEARANCE = 0.2
+    SHAFT_CLEARANCE = 0.1
 
-helix = cq.Workplane(obj=wire)
+    CUT_MARGIN = 0.001
 
-screw = (
-    cq.Workplane('XZ')
-    .center(RADIUS/4, 0)
-    .rect(RADIUS/2, SCREW_THICKNESS)
-    .sweep(helix, isFrenet=True)
-    .translate((0, 0, -SCREW_THICKNESS/2))
-    .cut(
-        cq.Workplane('XY')
-        .cylinder(SCREW_THICKNESS + 0.001, RADIUS) 
-        .translate((0, 0, -SCREW_THICKNESS/2))
-    )
-    .translate((0, 0, 2))
-)
+    def __init__(self):
+        self.blade_radius = self.BLADE_DIAMETER/2
+        self.blade_length = self.TUBE_LENGTH - self.BLADE_MARGIN*2
 
-shaft = (
-    cq.Workplane('XY')
-    .cylinder(HEIGHT + HANDLE_LENGTH + 2 + 2, SHAFT_RADIUS)
-    .translate((0, 0, (HEIGHT + HANDLE_LENGTH + 2 - 2)/2))
-)
+        self.helix_radius = self.BLADE_DIAMETER
 
-screw = screw.union(shaft)
+        self.shaft_radius = self.SHAFT_DIAMETER/2
+        self.shaft_length = self.TUBE_LENGTH + self.HANDLE_LENGTH + self.SHAFT_EXTENSION*2
 
-tube = (
-    cq.Workplane('XY')
-    .circle(RADIUS/2 + TUBE_TOLERANCE)
-    .circle(RADIUS/2 + WALL_THICKNESS)
-    .extrude(HEIGHT)
-)
+        self.tube_inner_radius = self.blade_radius + self.TUBE_CLEARANCE
+        self.tube_outer_radius = self.blade_radius + self.WALL_THICKNESS
 
-stopper = (
-    cq.Workplane('XY')
-    .circle(SHAFT_RADIUS + 2)
-    .extrude(2)
-    .union(
-        cq.Workplane('XY')
-        .rect(2, RADIUS + WALL_THICKNESS)
-        .extrude(2)
-    )
-    .union(
-        cq.Workplane('XY')
-        .rect(2, RADIUS + WALL_THICKNESS)
-        .extrude(2)
-        .rotate((0, 0, 0), (0, 0, 1), 90)
-    )
-    .cut(
-        cq.Workplane('XY')
-        .cylinder(4, SHAFT_RADIUS + 0.1)
-    )
-    .cut(
-        cq.Workplane('XY')
-        .circle(RADIUS/2 + TUBE_TOLERANCE)
-        .circle(RADIUS/2 + WALL_THICKNESS)
-        .extrude(4)
-    )
-)
+        self.stopper_hub_radius = self.shaft_radius + self.STOPPER_HUB_WALL
+        self.stopper_hole_radius = self.shaft_radius + self.SHAFT_CLEARANCE
 
-tube = tube.union(stopper)
+        self.stopper_arm_length = self.tube_inner_radius + self.tube_outer_radius
+
+    def pipe(self, outer_radius, inner_radius, height):
+        return cq.Workplane('XY').circle(outer_radius).circle(inner_radius).extrude(height)
+
+    def blade(self):
+        helix = cq.Wire.makeHelix(
+            pitch=self.HELIX_PITCH,
+            height=self.blade_length,
+            radius=self.helix_radius
+        )
+
+        return (
+            cq.Workplane('XZ')
+            .center(self.blade_radius/2, 0)
+            .rect(self.blade_radius, self.BLADE_THICKNESS)
+            .sweep(cq.Workplane(obj=helix), isFrenet=True)
+            .translate((0, 0, -self.BLADE_THICKNESS/2))
+            .cut(cq.Workplane('XY').cylinder(self.BLADE_THICKNESS + self.CUT_MARGIN, self.helix_radius).translate((0, 0, -self.BLADE_THICKNESS/2)))
+            .translate((0, 0, self.BLADE_MARGIN))
+        )
+
+    def shaft(self):
+        return (
+            cq.Workplane('XY')
+            .circle(self.shaft_radius)
+            .extrude(self.shaft_length)
+            .translate((0, 0, -self.SHAFT_EXTENSION))
+        )
+
+    def stopper(self):
+        arm = cq.Workplane('XY').rect(self.STOPPER_ARM_WIDTH, self.stopper_arm_length).extrude(self.STOPPER_THICKNESS)
+
+        return (
+            cq.Workplane('XY')
+            .circle(self.stopper_hub_radius)
+            .extrude(self.STOPPER_THICKNESS)
+            .union(arm)
+            .union(arm.rotate((0, 0, 0), (0, 0, 1), 90))
+            .cut(cq.Workplane('XY').circle(self.stopper_hole_radius).extrude(self.STOPPER_THICKNESS))
+        )
+
+    def screw(self):
+        return self.blade().union(self.shaft())
+
+    def tube(self):
+        return self.pipe(self.tube_outer_radius, self.tube_inner_radius, self.TUBE_LENGTH).union(self.stopper())
 
 GREY = 'hsl(0, 0%, 50%)'
 WHITE = 'hsl(0, 0%, 100%)'
 
-show_object(tube, WHITE, 0.5)
-show_object(screw, GREY)
+TUBE_OPACITY = 0.5
+
+archimedes_screw = ArchimedesScrew()
+
+show_object(archimedes_screw.tube(), WHITE, TUBE_OPACITY)
+show_object(archimedes_screw.screw(), GREY)
