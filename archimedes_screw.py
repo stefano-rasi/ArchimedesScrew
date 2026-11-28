@@ -1,29 +1,29 @@
 import cadquery as cq
 
 class ArchimedesScrew:
-    TUBE_LENGTH = 160
-
-    WALL_THICKNESS = 1.5
-
-    BLADE_DIAMETER = 25
-    BLADE_THICKNESS = 2
-    BLADE_MARGIN = 2
+    CUT_MARGIN = 0.001
 
     HELIX_PITCH = 20
+
+    TUBE_LENGTH = 160
+
+    HANDLE_LENGTH = 40
+
+    WALL_THICKNESS = 1.5
 
     SHAFT_DIAMETER = 6
     SHAFT_EXTENSION = 2
 
-    HANDLE_LENGTH = 40
-
-    STOPPER_THICKNESS = 2
-    STOPPER_HUB_WALL = 2
-    STOPPER_ARM_WIDTH = 2
+    BLADE_MARGIN = 2
+    BLADE_DIAMETER = 25
+    BLADE_THICKNESS = 2
 
     TUBE_CLEARANCE = 0.2
     SHAFT_CLEARANCE = 0.1
 
-    CUT_MARGIN = 0.001
+    STOPPER_HUB_WALL = 2
+    STOPPER_THICKNESS = 2
+    STOPPER_ARM_WIDTH = 2
 
     def __init__(self):
         self.blade_radius = self.BLADE_DIAMETER/2
